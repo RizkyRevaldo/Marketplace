@@ -1,12 +1,14 @@
-package main;
+package gui;
 
 import java.awt.*; // Ubah import ke util
 import javax.swing.*;
 import util.UserSession;
 
+
 public class MainFrame extends JFrame {
     private JPanel contentPanel;
     private JLabel lblUserInfo;
+    
 
     public MainFrame() {
         setTitle("Sistem Marketplace Desktop - Pemrograman 1");
