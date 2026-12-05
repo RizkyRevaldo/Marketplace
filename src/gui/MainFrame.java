@@ -1,27 +1,67 @@
 package gui;
 
-import java.awt.*; // Ubah import ke util
-import javax.swing.*;
-import util.UserSession;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+
+import util.UserSession;
+import gui.panel.LoginPanel;
 
 public class MainFrame extends JFrame {
-    private JPanel contentPanel;
-    private JLabel lblUserInfo;
-    
+    // 1. IDENTIFIER / NAMA PANEL
+
+    public static final String PANEL_WELCOME = "WELCOME";
+    public static final String PANEL_LOGIN = "LOGIN";
+    public static final String PANEL_REGISTER = "REGISTER";
+    public static final String PANEL_DASHBOARD_PEMBELI = "DASHBOARD_PEMBELI";
+    public static final String PANEL_KATALOG = "KATALOG";
+    public static final String PANEL_KERANJANG = "KERANJANG";
+    public static final String PANEL_DASHBOARD_PENJUAL = "DASHBOARD_PENJUAL";
+    public static final String PANEL_PESANAN_ULASAN = "PESANAN_ULASAN";
+
+    // 2. KOMPONEN UTAMA
+
+    private final CardLayout cardLayout;
+    private final JPanel contentPanel;
+    private final JLabel lblUserInfo;
+
+    private final Map<String, JPanel> registeredPanels = new LinkedHashMap<>();
+
+    // 3. CONSTRUCTOR MAINFRAME
 
     public MainFrame() {
+
         setTitle("Sistem Marketplace Desktop - Pemrograman 1");
         setSize(1024, 768);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // --- HEADER ---
+        cardLayout = new CardLayout();
+        contentPanel = new JPanel(cardLayout);
+        contentPanel.setBackground(Color.WHITE);
+
+        // HEADER
+
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(new Color(33, 47, 61));
         headerPanel.setPreferredSize(new Dimension(1024, 50));
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+
+        headerPanel.setBorder(
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+        );
 
         JLabel lblTitle = new JLabel("MARKETPLACE DESKTOP");
         lblTitle.setForeground(Color.WHITE);
@@ -32,82 +72,216 @@ public class MainFrame extends JFrame {
 
         headerPanel.add(lblTitle, BorderLayout.WEST);
         headerPanel.add(lblUserInfo, BorderLayout.EAST);
+
         add(headerPanel, BorderLayout.NORTH);
 
-        // --- SIDEBAR MENU ---
-        JPanel sidebarPanel = new JPanel();
-        sidebarPanel.setLayout(new GridLayout(8, 1, 5, 10));
+        // SIDEBAR MENU
+
+        JPanel sidebarPanel = new JPanel(
+            new GridLayout(7, 1, 5, 10)
+        );
+
         sidebarPanel.setBackground(new Color(44, 62, 80));
         sidebarPanel.setPreferredSize(new Dimension(220, 768));
-        sidebarPanel.setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
 
-        JButton btnAuth = createMenuButton("1. Login / Register (A2)");
-        JButton btnKatalog = createMenuButton("2. Katalog Produk (A2)");
-        JButton btnKeranjang = createMenuButton("3. Keranjang & Checkout (A3)");
-        JButton btnPenjual = createMenuButton("4. Dashboard Penjual (A4)");
-        JButton btnPenyelesaian = createMenuButton("5. Pesanan & Ulasan (A5)");
-        JButton btnLogout = createMenuButton("Logout");
+        sidebarPanel.setBorder(
+            BorderFactory.createEmptyBorder(20, 15, 20, 15)
+        );
+
+        JButton btnAuth =
+            createMenuButton("Login / Register");
+
+        JButton btnKatalog =
+            createMenuButton("Katalog Produk");
+
+        JButton btnKeranjang =
+            createMenuButton("Keranjang & Checkout");
+
+        JButton btnPenjual =
+            createMenuButton("Dashboard Penjual");
+
+        JButton btnPenyelesaian =
+            createMenuButton("Pesanan & Ulasan");
+
+        JButton btnLogout =
+            createMenuButton("Logout");
 
         sidebarPanel.add(btnAuth);
         sidebarPanel.add(btnKatalog);
         sidebarPanel.add(btnKeranjang);
         sidebarPanel.add(btnPenjual);
         sidebarPanel.add(btnPenyelesaian);
-        sidebarPanel.add(new JLabel()); 
+        sidebarPanel.add(new JLabel());
         sidebarPanel.add(btnLogout);
+
         add(sidebarPanel, BorderLayout.WEST);
 
-        // --- AREA KONTEN DINAMIS ---
-        contentPanel = new JPanel(new BorderLayout());
-        contentPanel.setBackground(Color.WHITE);
-        tampilkanPanel(buatPlaceholder("Selamat Datang! Silakan Login."));
+        // DAFTAR PANEL / HALAMAN
+
+        registerPanel(
+            PANEL_WELCOME,
+            buatPlaceholder("Selamat Datang di Marketplace!")
+        );
+
+        registerPanel(
+            PANEL_LOGIN,
+            new LoginPanel(this)
+        );
+
+        registerPanel(
+            PANEL_REGISTER,
+            buatPlaceholder("Area Form Registrasi - A2")
+        );
+
+        registerPanel(
+            PANEL_DASHBOARD_PEMBELI,
+            buatPlaceholder("Dashboard Pembeli - A2")
+        );
+
+        registerPanel(
+            PANEL_KATALOG,
+            buatPlaceholder("Area Katalog Produk - A2")
+        );
+
+        registerPanel(
+            PANEL_KERANJANG,
+            buatPlaceholder("Area Keranjang & Checkout - A3")
+        );
+
+        registerPanel(
+            PANEL_DASHBOARD_PENJUAL,
+            buatPlaceholder("Area Dashboard Penjual - A4")
+        );
+
+        registerPanel(
+            PANEL_PESANAN_ULASAN,
+            buatPlaceholder("Area Pesanan & Ulasan - A5")
+        );
+
         add(contentPanel, BorderLayout.CENTER);
 
-        // --- EVENT TOMBOL ---
-        // Nanti tinggal diganti sama class panel asli (contoh: new KatalogPanel(this))
-        btnAuth.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Form Login & Register - A2")));
-        btnKatalog.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Katalog - A2")));
-        btnKeranjang.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Keranjang - A3")));
-        btnPenjual.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Penjual - A4")));
-        btnPenyelesaian.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Pesanan & Ulasan - A5")));
+        // EVENT / AKSI TOMBOL
 
+        btnAuth.addActionListener(e ->
+            showPanel(PANEL_LOGIN)
+        );
+        btnKatalog.addActionListener(e ->
+            showPanel(PANEL_KATALOG)
+        );
+        btnKeranjang.addActionListener(e ->
+            showPanel(PANEL_KERANJANG)
+        );
+        btnPenjual.addActionListener(e ->
+            showPanel(PANEL_DASHBOARD_PENJUAL)
+        );
+        btnPenyelesaian.addActionListener(e ->
+            showPanel(PANEL_PESANAN_ULASAN)
+        );
         btnLogout.addActionListener(e -> {
             UserSession.clear();
             updateHeaderUser();
-            tampilkanPanel(buatPlaceholder("Anda telah logout."));
+            showPanel(PANEL_WELCOME);
         });
+
+        showPanel(PANEL_WELCOME);
+
+        updateHeaderUser();
     }
 
+    // 4. TOMBOL SIDEBAR
+
     private JButton createMenuButton(String text) {
+
         JButton btn = new JButton(text);
+
         btn.setFocusPainted(false);
         btn.setHorizontalAlignment(SwingConstants.LEFT);
         btn.setFont(new Font("SansSerif", Font.PLAIN, 12));
+
         return btn;
     }
 
-    public void tampilkanPanel(JPanel panelBaru) {
-        contentPanel.removeAll();
-        contentPanel.add(panelBaru, BorderLayout.CENTER);
+    // 5. MENDAFTARKAN / MENGGANTI PANEL
+
+    public void registerPanel(String panelName, JPanel panelBaru) {
+
+        if (panelName == null || panelBaru == null) {
+            throw new IllegalArgumentException(
+                "Nama panel dan komponen panel tidak boleh null."
+            );
+        }
+
+        JPanel panelLama = registeredPanels.remove(panelName);
+
+        if (panelLama != null) {
+            contentPanel.remove(panelLama);
+        }
+
+        registeredPanels.put(panelName, panelBaru);
+
+        contentPanel.add(panelBaru, panelName);
+
         contentPanel.revalidate();
         contentPanel.repaint();
     }
 
+    // 6. NAVIGASI CARDLAYOUT
+
+    public void showPanel(String panelName) {
+
+        if (!registeredPanels.containsKey(panelName)) {
+
+            System.err.println(
+                "Panel tidak ditemukan: " + panelName
+            );
+
+            return;
+        }
+
+        cardLayout.show(contentPanel, panelName);
+
+        contentPanel.revalidate();
+        contentPanel.repaint();
+    }
+
+    // 7. MEMPERBARUI INFORMASI PENGGUNA
+
     public void updateHeaderUser() {
+
         if (!UserSession.isLoggedIn()) {
+
             lblUserInfo.setText("Status: Belum Login");
+
         } else {
-            lblUserInfo.setText("User: " + UserSession.getNamaLengkap() + " (" + UserSession.getRole().toUpperCase() + ")");
+
+            String nama = UserSession.getNamaLengkap();
+            String role = UserSession.getRole();
+
+            if (nama == null) {
+                nama = "Pengguna";
+            }
+
+            if (role == null) {
+                role = "";
+            } else {
+                role = " (" + role.toUpperCase() + ")";
+            }
+
+            lblUserInfo.setText("User: " + nama + role);
         }
     }
 
     private JPanel buatPlaceholder(String pesan) {
-        JPanel p = new JPanel(new GridBagLayout());
-        p.setBackground(Color.WHITE);
-        JLabel lbl = new JLabel(pesan);
-        lbl.setFont(new Font("SansSerif", Font.BOLD, 16));
-        lbl.setForeground(Color.GRAY);
-        p.add(lbl);
-        return p;
+
+        JPanel panel = new JPanel(new java.awt.GridBagLayout());
+
+        panel.setBackground(Color.WHITE);
+
+        JLabel label = new JLabel(pesan);
+
+        label.setFont(new Font("SansSerif", Font.BOLD, 16));
+        label.setForeground(Color.GRAY);
+        panel.add(label);
+        return panel;
     }
 }
