@@ -18,10 +18,12 @@ import javax.swing.SwingConstants;
 
 import util.UserSession;
 import gui.panel.LoginPanel;
+import gui.panel.RegisterPanel;
+import gui.panel.DashboardPembeliPanel;
+import gui.panel.KatalogPanel;
 
 public class MainFrame extends JFrame {
-    // 1. IDENTIFIER / NAMA PANEL
-
+    // IDENTIFIER / NAMA PANEL
     public static final String PANEL_WELCOME = "WELCOME";
     public static final String PANEL_LOGIN = "LOGIN";
     public static final String PANEL_REGISTER = "REGISTER";
@@ -31,7 +33,7 @@ public class MainFrame extends JFrame {
     public static final String PANEL_DASHBOARD_PENJUAL = "DASHBOARD_PENJUAL";
     public static final String PANEL_PESANAN_ULASAN = "PESANAN_ULASAN";
 
-    // 2. KOMPONEN UTAMA
+    // KOMPONEN UTAMA
 
     private final CardLayout cardLayout;
     private final JPanel contentPanel;
@@ -39,7 +41,7 @@ public class MainFrame extends JFrame {
 
     private final Map<String, JPanel> registeredPanels = new LinkedHashMap<>();
 
-    // 3. CONSTRUCTOR MAINFRAME
+    // CONSTRUCTOR MAINFRAME
 
     public MainFrame() {
 
@@ -130,17 +132,17 @@ public class MainFrame extends JFrame {
 
         registerPanel(
             PANEL_REGISTER,
-            buatPlaceholder("Area Form Registrasi - A2")
+            new RegisterPanel(this)
         );
 
         registerPanel(
             PANEL_DASHBOARD_PEMBELI,
-            buatPlaceholder("Dashboard Pembeli - A2")
+            new DashboardPembeliPanel(this)
         );
 
         registerPanel(
             PANEL_KATALOG,
-            buatPlaceholder("Area Katalog Produk - A2")
+            new KatalogPanel(this)
         );
 
         registerPanel(
@@ -177,19 +179,13 @@ public class MainFrame extends JFrame {
         btnPenyelesaian.addActionListener(e ->
             showPanel(PANEL_PESANAN_ULASAN)
         );
-        btnLogout.addActionListener(e -> {
-            UserSession.clear();
-            updateHeaderUser();
-            showPanel(PANEL_WELCOME);
-        });
 
+        btnLogout.addActionListener(e -> logout());
         showPanel(PANEL_WELCOME);
-
         updateHeaderUser();
     }
 
-    // 4. TOMBOL SIDEBAR
-
+    // TOMBOL SIDEBAR
     private JButton createMenuButton(String text) {
 
         JButton btn = new JButton(text);
@@ -201,7 +197,7 @@ public class MainFrame extends JFrame {
         return btn;
     }
 
-    // 5. MENDAFTARKAN / MENGGANTI PANEL
+    // MENDAFTARKAN / MENGGANTI PANEL
 
     public void registerPanel(String panelName, JPanel panelBaru) {
 
@@ -225,7 +221,7 @@ public class MainFrame extends JFrame {
         contentPanel.repaint();
     }
 
-    // 6. NAVIGASI CARDLAYOUT
+    // NAVIGASI CARDLAYOUT
 
     public void showPanel(String panelName) {
 
@@ -244,7 +240,7 @@ public class MainFrame extends JFrame {
         contentPanel.repaint();
     }
 
-    // 7. MEMPERBARUI INFORMASI PENGGUNA
+    // MEMPERBARUI INFORMASI PENGGUNA
 
     public void updateHeaderUser() {
 
@@ -269,6 +265,12 @@ public class MainFrame extends JFrame {
 
             lblUserInfo.setText("User: " + nama + role);
         }
+    }
+
+    public void logout(){
+        UserSession.clear();
+        updateHeaderUser();
+        showPanel(PANEL_WELCOME);
     }
 
     private JPanel buatPlaceholder(String pesan) {

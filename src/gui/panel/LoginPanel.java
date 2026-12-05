@@ -170,11 +170,11 @@ public class LoginPanel extends JPanel {
     
     private void prosesLogin() {
 
-    // 1. Mengambil input pengguna
+    // Mengambil input pengguna
     String username = txtUsername.getText().trim();
     String password = new String(txtPassword.getPassword());
 
-    // 2. Validasi input kosong
+    // Validasi input kosong
     if (username.isEmpty() || password.isEmpty()) {
 
         JOptionPane.showMessageDialog(
@@ -187,7 +187,7 @@ public class LoginPanel extends JPanel {
         return;
     }
 
-    // 3. Query untuk memeriksa akun di database
+    // Query untuk memeriksa akun di database
     String sql = "SELECT id_user, nama_lengkap, role "
                + "FROM users "
                + "WHERE username = ? AND password = ?";
@@ -203,7 +203,7 @@ public class LoginPanel extends JPanel {
 
         try (ResultSet rs = pstmt.executeQuery()) {
 
-            // 4. Memeriksa apakah akun ditemukan
+            //apakah akun ditemukan?
             if (rs.next()) {
 
                 int idUser = rs.getInt("id_user");
@@ -212,13 +212,13 @@ public class LoginPanel extends JPanel {
 
                 String role = rs.getString("role");
 
-                // 5. Menyimpan informasi pengguna
+                // informasi pengguna
                 UserSession.set(idUser, nama, role);
 
                 // Memperbarui informasi pengguna di header
                 mainFrame.updateHeaderUser();
 
-                // 6. Mengarahkan pengguna berdasarkan role
+                // Mengarahkan pengguna berdasarkan role
                 if ("pembeli".equalsIgnoreCase(role)) {
 
                     mainFrame.showPanel(
@@ -246,7 +246,7 @@ public class LoginPanel extends JPanel {
                     return;
                 }
 
-                // 7. Memberikan notifikasi berhasil
+                // Memberikan notifikasi berhasil
                 JOptionPane.showMessageDialog(
                     this,
                     "Selamat datang, " + nama + "!",
