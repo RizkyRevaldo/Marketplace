@@ -5,10 +5,10 @@ import javax.swing.SwingUtilities;
 
 public class MainApp {
     public static void main(String[] args) {
-        // Tes koneksi database dulu di background
-        KoneksiDB.getConnection();
+        // 1. Inisialisasi Database SQLite (Bikin file & tabel otomatis)
+        KoneksiDB.initDatabase();
 
-        // Jalankan GUI utama
+        // 2. Jalankan GUI
         SwingUtilities.invokeLater(() -> {
             MainFrame frame = new MainFrame();
             frame.setVisible(true);

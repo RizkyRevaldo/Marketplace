@@ -1,8 +1,8 @@
 package main;
 
-import config.UserSession;
-import java.awt.*;
+import java.awt.*; // Ubah import ke util
 import javax.swing.*;
+import util.UserSession;
 
 public class MainFrame extends JFrame {
     private JPanel contentPanel;
@@ -15,7 +15,7 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // --- HEADER (ATAS) ---
+        // --- HEADER ---
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(new Color(33, 47, 61));
         headerPanel.setPreferredSize(new Dimension(1024, 50));
@@ -32,18 +32,18 @@ public class MainFrame extends JFrame {
         headerPanel.add(lblUserInfo, BorderLayout.EAST);
         add(headerPanel, BorderLayout.NORTH);
 
-        // --- SIDEBAR MENU (KIRI) ---
+        // --- SIDEBAR MENU ---
         JPanel sidebarPanel = new JPanel();
         sidebarPanel.setLayout(new GridLayout(8, 1, 5, 10));
         sidebarPanel.setBackground(new Color(44, 62, 80));
         sidebarPanel.setPreferredSize(new Dimension(220, 768));
         sidebarPanel.setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
 
-        JButton btnAuth = createMenuButton("1. Login / Register (Anggota 2)");
-        JButton btnKatalog = createMenuButton("2. Katalog Produk (Anggota 2)");
-        JButton btnKeranjang = createMenuButton("3. Keranjang & Checkout (Anggota 3)");
-        JButton btnPenjual = createMenuButton("4. Dashboard Penjual (Anggota 4)");
-        JButton btnPenyelesaian = createMenuButton("5. Pesanan & Komplain (Anggota 5)");
+        JButton btnAuth = createMenuButton("1. Login / Register (A2)");
+        JButton btnKatalog = createMenuButton("2. Katalog Produk (A2)");
+        JButton btnKeranjang = createMenuButton("3. Keranjang & Checkout (A3)");
+        JButton btnPenjual = createMenuButton("4. Dashboard Penjual (A4)");
+        JButton btnPenyelesaian = createMenuButton("5. Pesanan & Ulasan (A5)");
         JButton btnLogout = createMenuButton("Logout");
 
         sidebarPanel.add(btnAuth);
@@ -51,28 +51,28 @@ public class MainFrame extends JFrame {
         sidebarPanel.add(btnKeranjang);
         sidebarPanel.add(btnPenjual);
         sidebarPanel.add(btnPenyelesaian);
-        sidebarPanel.add(new JLabel()); // Spacer
+        sidebarPanel.add(new JLabel()); 
         sidebarPanel.add(btnLogout);
         add(sidebarPanel, BorderLayout.WEST);
 
-        // --- AREA KONTEN DINAMIS (TENGAH) ---
+        // --- AREA KONTEN DINAMIS ---
         contentPanel = new JPanel(new BorderLayout());
         contentPanel.setBackground(Color.WHITE);
-        tampilkanPanel(buatPlaceholder("Selamat Datang! Pilih menu di sebelah kiri untuk mulai."));
+        tampilkanPanel(buatPlaceholder("Selamat Datang! Silakan Login."));
         add(contentPanel, BorderLayout.CENTER);
 
-        // --- EVENT TOMBOL NAVIGASI ---
-        // Nanti anggota 2-5 tinggal ganti buatPlaceholder(...) dengan new NamaPanelMereka(this)
-        btnAuth.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Form Login & Register - Dikerjakan Anggota 2")));
-        btnKatalog.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Katalog Produk - Dikerjakan Anggota 2")));
-        btnKeranjang.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Keranjang & Pembayaran - Dikerjakan Anggota 3")));
-        btnPenjual.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Dashboard Penjual & Escrow - Dikerjakan Anggota 4")));
-        btnPenyelesaian.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Konfirmasi, Resolusi & Rating - Dikerjakan Anggota 5")));
+        // --- EVENT TOMBOL ---
+        // Nanti tinggal diganti sama class panel asli (contoh: new KatalogPanel(this))
+        btnAuth.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Form Login & Register - A2")));
+        btnKatalog.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Katalog - A2")));
+        btnKeranjang.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Keranjang - A3")));
+        btnPenjual.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Penjual - A4")));
+        btnPenyelesaian.addActionListener(e -> tampilkanPanel(buatPlaceholder("Area Pesanan & Ulasan - A5")));
 
         btnLogout.addActionListener(e -> {
-            UserSession.clearSession();
+            UserSession.clear();
             updateHeaderUser();
-            tampilkanPanel(buatPlaceholder("Anda telah logout. Silakan login kembali."));
+            tampilkanPanel(buatPlaceholder("Anda telah logout."));
         });
     }
 
@@ -84,7 +84,6 @@ public class MainFrame extends JFrame {
         return btn;
     }
 
-    // Method publik ini dipanggil anggota lain untuk pindah halaman
     public void tampilkanPanel(JPanel panelBaru) {
         contentPanel.removeAll();
         contentPanel.add(panelBaru, BorderLayout.CENTER);
@@ -93,10 +92,10 @@ public class MainFrame extends JFrame {
     }
 
     public void updateHeaderUser() {
-        if (UserSession.idUser == 0) {
+        if (!UserSession.isLoggedIn()) {
             lblUserInfo.setText("Status: Belum Login");
         } else {
-            lblUserInfo.setText("User: " + UserSession.namaLengkap + " (" + UserSession.role.toUpperCase() + ")");
+            lblUserInfo.setText("User: " + UserSession.getNamaLengkap() + " (" + UserSession.getRole().toUpperCase() + ")");
         }
     }
 
