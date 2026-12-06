@@ -21,6 +21,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import util.UserSession;
@@ -43,7 +44,7 @@ public class MainFrame extends JFrame {
     private final JLabel lblUserInfo;
     private final Map<String, JPanel> registeredPanels = new LinkedHashMap<>();
 
-    // REFERENSI PANEL DINAMIS
+    // REFERENSI PANEL YANG BUTUH AUTO-REFRESH
     private final CartPanel cartPanel;
 
     public MainFrame() {
@@ -102,7 +103,7 @@ public class MainFrame extends JFrame {
         // --- INISIALISASI & REGISTRASI PANEL ---
         cartPanel = new CartPanel();
 
-        registerPanel(PANEL_WELCOME, buatPlaceholder("Selamat Datang di Marketplace!"));
+        registerPanel(PANEL_WELCOME, buatPlaceholder("Selamat Datang di Marketplace! Silakan Login."));
         registerPanel(PANEL_LOGIN, new LoginPanel(this));
         registerPanel(PANEL_REGISTER, new RegisterPanel(this));
         registerPanel(PANEL_DASHBOARD_PEMBELI, new DashboardPembeliPanel(this));
@@ -114,38 +115,67 @@ public class MainFrame extends JFrame {
 
         add(contentPanel, BorderLayout.CENTER);
 
-        // --- EVENT NAVIGASI SIDEBAR ---
+        // --- EVENT NAVIGASI SIDEBAR DENGAN VALIDASI ROLE ---
         btnAuth.addActionListener(e -> showPanel(PANEL_LOGIN));
 
         btnKatalog.addActionListener(e -> {
-            registerPanel(PANEL_KATALOG, new KatalogPanel(this));
-            showPanel(PANEL_KATALOG);
+            if (cekAksesRole("pembeli")) {
+                showPanel(PANEL_KATALOG);
+            }
         });
 
         btnKeranjang.addActionListener(e -> {
-            cartPanel.loadCartData(); // Auto-refresh sesuai user yang login
-            showPanel(PANEL_KERANJANG);
+            if (cekAksesRole("pembeli")) {
+                showPanel(PANEL_KERANJANG);
+            }
         });
 
         btnPenjual.addActionListener(e -> {
-            registerPanel(PANEL_DASHBOARD_PENJUAL, new DashboardPenjualPanel(this));
-            showPanel(PANEL_DASHBOARD_PENJUAL);
+            if (cekAksesRole("penjual")) {
+                showPanel(PANEL_DASHBOARD_PENJUAL);
+            }
         });
 
         btnKonfirmasi.addActionListener(e -> {
-            registerPanel(PANEL_KONFIRMASI, new KonfirmasiPanel()); // Muat ulang tabel pesanan
-            showPanel(PANEL_KONFIRMASI);
+            if (cekAksesRole("pembeli")) {
+                showPanel(PANEL_KONFIRMASI);
+            }
         });
 
         btnUlasan.addActionListener(e -> {
-            registerPanel(PANEL_ULASAN, new UlasanPanel()); // Muat ulang pesanan selesai
-            showPanel(PANEL_ULASAN);
+            if (cekAksesRole("pembeli")) {
+                showPanel(PANEL_ULASAN);
+            }
         });
 
         btnLogout.addActionListener(e -> logout());
 
         showPanel(PANEL_WELCOME);
         updateHeaderUser();
+    }
+
+    // Validasi status login dan hak akses role sebelum membuka menu
+    private boolean cekAksesRole(String requiredRole) {
+        if (!UserSession.isLoggedIn()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Silakan login terlebih dahulu untuk mengakses menu ini!",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE);
+            showPanel(PANEL_LOGIN);
+            return false;
+        }
+
+        String currentRole = UserSession.getRole();
+        if (currentRole == null || !currentRole.equalsIgnoreCase(requiredRole)) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Menu ini hanya dapat diakses oleh akun dengan role: " + requiredRole.toUpperCase(),
+                    "Role Tidak Sesuai",
+                    JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        return true;
     }
 
     private JButton createMenuButton(String text) {
@@ -173,23 +203,50 @@ public class MainFrame extends JFrame {
         contentPanel.repaint();
     }
 
-    // Navigasi berdasarkan nama identifier
+    // Navigasi CardLayout + Auto-Refresh data panel tujuan
     public void showPanel(String panelName) {
         if (!registeredPanels.containsKey(panelName)) {
             System.err.println("Panel tidak ditemukan: " + panelName);
             return;
         }
+
+        // Pastikan data selalu terbaru baik dipanggil dari Sidebar maupun
+        // DashboardPembeliPanel
+        switch (panelName) {
+            case PANEL_DASHBOARD_PEMBELI:
+                registerPanel(PANEL_DASHBOARD_PEMBELI, new DashboardPembeliPanel(this));
+                break;
+            case PANEL_KATALOG:
+                registerPanel(PANEL_KATALOG, new KatalogPanel(this));
+                break;
+            case PANEL_KERANJANG:
+                cartPanel.loadCartData();
+                break;
+            case PANEL_DASHBOARD_PENJUAL:
+                registerPanel(PANEL_DASHBOARD_PENJUAL, new DashboardPenjualPanel(this));
+                break;
+            case PANEL_KONFIRMASI:
+                registerPanel(PANEL_KONFIRMASI, new KonfirmasiPanel());
+                break;
+            case PANEL_ULASAN:
+                registerPanel(PANEL_ULASAN, new UlasanPanel());
+                break;
+            default:
+                break;
+        }
+
         cardLayout.show(contentPanel, panelName);
         contentPanel.revalidate();
         contentPanel.repaint();
     }
 
-    // Method jembatan untuk panel Anggota 4 (DashboardPenjual, ProdukPenjual,
-    // PesananMasuk)
+    // Method jembatan untuk kompatibilitas navigasi panel Anggota 4
     public void tampilkanPanel(JPanel panelBaru) {
         String dynamicKey = "DYNAMIC_" + panelBaru.getClass().getSimpleName();
         registerPanel(dynamicKey, panelBaru);
-        showPanel(dynamicKey);
+        cardLayout.show(contentPanel, dynamicKey);
+        contentPanel.revalidate();
+        contentPanel.repaint();
     }
 
     public void updateHeaderUser() {

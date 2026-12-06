@@ -1,6 +1,7 @@
 package logic;
 
 import config.KoneksiDB;
+import java.awt.Component;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,25 +10,30 @@ import javax.swing.JOptionPane;
 
 public class CheckoutController {
 
-    public static boolean prosesCheckout(int idPembeli, String alamat, String metodePembayaran, boolean isPembayaranBerhasil) {
+    public static boolean prosesCheckout(
+            Component parent,
+            int idPembeli,
+            String alamat,
+            String metodePembayaran,
+            boolean isPembayaranBerhasil) {
         String statusPesanan = isPembayaranBerhasil ? "MENUNGGU" : "BATAL";
 
-        String sqlCekKeranjang = "SELECT c.id_product, c.jumlah, p.id_penjual, p.nama_produk, p.harga, p.stok " +
-                                 "FROM carts c JOIN products p ON c.id_product = p.id_product " +
-                                 "WHERE c.id_pembeli = ?";
+        String sqlCekKeranjang = "SELECT c.id_product, c.jumlah, p.id_penjual, p.nama_produk, p.harga, p.stok "
+                + "FROM carts c JOIN products p ON c.id_product = p.id_product "
+                + "WHERE c.id_pembeli = ?";
 
-        String sqlGroupPenjual = "SELECT p.id_penjual, SUM(p.harga * c.jumlah) AS total_harga " +
-                                 "FROM carts c JOIN products p ON c.id_product = p.id_product " +
-                                 "WHERE c.id_pembeli = ? GROUP BY p.id_penjual";
+        String sqlGroupPenjual = "SELECT p.id_penjual, SUM(p.harga * c.jumlah) AS total_harga "
+                + "FROM carts c JOIN products p ON c.id_product = p.id_product "
+                + "WHERE c.id_pembeli = ? GROUP BY p.id_penjual";
 
-        String sqlInsertOrder = "INSERT INTO orders (id_pembeli, id_penjual, total_harga, alamat, status_pesanan, no_resi) " +
-                                "VALUES (?, ?, ?, ?, ?, NULL)";
+        String sqlInsertOrder = "INSERT INTO orders (id_pembeli, id_penjual, total_harga, alamat, status_pesanan, no_resi) "
+                + "VALUES (?, ?, ?, ?, ?, NULL)";
 
         String sqlUpdateStok = "UPDATE products SET stok = stok - ? WHERE id_product = ?";
         String sqlHapusCart = "DELETE FROM carts WHERE id_pembeli = ?";
 
         try (Connection conn = KoneksiDB.getConnection()) {
-            conn.setAutoCommit(false); // Mulai transaksi database biar aman
+            conn.setAutoCommit(false);
 
             try {
                 // 1. Cek apakah keranjang kosong & cek ketersediaan stok
@@ -43,9 +49,11 @@ public class CheckoutController {
 
                             if (isPembayaranBerhasil && jumlah > stok) {
                                 conn.rollback();
-                                JOptionPane.showMessageDialog(null,
+                                JOptionPane.showMessageDialog(
+                                        parent,
                                         "Stok produk '" + namaProduk + "' tidak mencukupi! (Tersedia: " + stok + ")",
-                                        "Stok Kurang", JOptionPane.WARNING_MESSAGE);
+                                        "Stok Kurang",
+                                        JOptionPane.WARNING_MESSAGE);
                                 return false;
                             }
                         }
@@ -54,13 +62,18 @@ public class CheckoutController {
 
                 if (!adaItem) {
                     conn.rollback();
-                    JOptionPane.showMessageDialog(null, "Keranjang masih kosong!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(
+                            parent,
+                            "Keranjang masih kosong! (ID Pembeli: " + idPembeli + ")",
+                            "Peringatan",
+                            JOptionPane.WARNING_MESSAGE);
                     return false;
                 }
 
                 // 2. Masukkan ke tabel orders (dikelompokkan per penjual)
+                int jumlahOrderDibuat = 0;
                 try (PreparedStatement psGroup = conn.prepareStatement(sqlGroupPenjual);
-                     PreparedStatement psInsert = conn.prepareStatement(sqlInsertOrder)) {
+                        PreparedStatement psInsert = conn.prepareStatement(sqlInsertOrder)) {
                     psGroup.setInt(1, idPembeli);
                     try (ResultSet rsGroup = psGroup.executeQuery()) {
                         while (rsGroup.next()) {
@@ -73,6 +86,12 @@ public class CheckoutController {
                             psInsert.setString(4, alamat + " [Metode: " + metodePembayaran + "]");
                             psInsert.setString(5, statusPesanan);
                             psInsert.executeUpdate();
+                            jumlahOrderDibuat++;
+
+                            System.out.println("[CHECKOUT] Order masuk -> id_pembeli=" + idPembeli
+                                    + ", id_penjual=" + idPenjual
+                                    + ", total=" + totalHarga
+                                    + ", status=" + statusPesanan);
                         }
                     }
                 }
@@ -80,7 +99,7 @@ public class CheckoutController {
                 // 3. Jika pembayaran berhasil, kurangi stok produk
                 if (isPembayaranBerhasil) {
                     try (PreparedStatement psCek = conn.prepareStatement(sqlCekKeranjang);
-                         PreparedStatement psStok = conn.prepareStatement(sqlUpdateStok)) {
+                            PreparedStatement psStok = conn.prepareStatement(sqlUpdateStok)) {
                         psCek.setInt(1, idPembeli);
                         try (ResultSet rs = psCek.executeQuery()) {
                             while (rs.next()) {
@@ -98,16 +117,21 @@ public class CheckoutController {
                     psHapus.executeUpdate();
                 }
 
-                conn.commit(); // Simpan permanen semua perubahan
+                conn.commit();
 
                 if (isPembayaranBerhasil) {
-                    JOptionPane.showMessageDialog(null,
-                            "Pembayaran Berhasil via " + metodePembayaran + "!\nDana ditahan sistem (Escrow). Status pesanan: MENUNGGU.",
-                            "Transaksi Sukses", JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showMessageDialog(
+                            parent,
+                            "Pembayaran Berhasil via " + metodePembayaran + "!\n"
+                                    + "Pesanan dibuat: " + jumlahOrderDibuat + " | Status: MENUNGGU.",
+                            "Transaksi Sukses",
+                            JOptionPane.INFORMATION_MESSAGE);
                 } else {
-                    JOptionPane.showMessageDialog(null,
+                    JOptionPane.showMessageDialog(
+                            parent,
                             "Pembayaran Gagal / Expired!\nPesanan otomatis dibatalkan (Status: BATAL).",
-                            "Transaksi Gagal", JOptionPane.ERROR_MESSAGE);
+                            "Transaksi Gagal",
+                            JOptionPane.ERROR_MESSAGE);
                 }
                 return true;
 
@@ -116,8 +140,11 @@ public class CheckoutController {
                 throw ex;
             }
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "Error Database saat Checkout: " + e.getMessage(),
-                    "Database Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    parent,
+                    "Error Database saat Checkout: " + e.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE);
             return false;
         }
     }
