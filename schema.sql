@@ -1,3 +1,5 @@
+PRAGMA foreign_keys = ON;
+
 CREATE TABLE IF NOT EXISTS users (
     id_user INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
@@ -12,7 +14,7 @@ CREATE TABLE IF NOT EXISTS products (
     nama_produk TEXT NOT NULL,
     harga REAL NOT NULL,
     stok INTEGER NOT NULL,
-    FOREIGN KEY(id_penjual) REFERENCES users(id_user)
+    FOREIGN KEY(id_penjual) REFERENCES users(id_user) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS carts (
@@ -20,8 +22,8 @@ CREATE TABLE IF NOT EXISTS carts (
     id_pembeli INTEGER NOT NULL,
     id_product INTEGER NOT NULL,
     jumlah INTEGER NOT NULL,
-    FOREIGN KEY(id_pembeli) REFERENCES users(id_user),
-    FOREIGN KEY(id_product) REFERENCES products(id_product)
+    FOREIGN KEY(id_pembeli) REFERENCES users(id_user) ON DELETE CASCADE,
+    FOREIGN KEY(id_product) REFERENCES products(id_product) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -30,8 +32,10 @@ CREATE TABLE IF NOT EXISTS orders (
     id_penjual INTEGER NOT NULL,
     total_harga REAL NOT NULL,
     alamat TEXT NOT NULL,
-    status_pesanan TEXT NOT NULL, -- MENUNGGU, DIKIRIM, SELESAI, BATAL
-    no_resi TEXT
+    status_pesanan TEXT NOT NULL, -- 'MENUNGGU', 'DIKIRIM', 'SELESAI', 'BATAL'
+    no_resi TEXT,
+    FOREIGN KEY(id_pembeli) REFERENCES users(id_user),
+    FOREIGN KEY(id_penjual) REFERENCES users(id_user)
 );
 
 CREATE TABLE IF NOT EXISTS reviews (
@@ -39,5 +43,5 @@ CREATE TABLE IF NOT EXISTS reviews (
     id_order INTEGER NOT NULL,
     rating INTEGER NOT NULL,
     komentar TEXT,
-    FOREIGN KEY(id_order) REFERENCES orders(id_order)
+    FOREIGN KEY(id_order) REFERENCES orders(id_order) ON DELETE CASCADE
 );
